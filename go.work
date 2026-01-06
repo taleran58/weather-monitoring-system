@@ -1,0 +1,7 @@
+go 1.20
+
+use (
+	./libs/config
+	./libs/logging
+	./services/weather-monitor-api
+)

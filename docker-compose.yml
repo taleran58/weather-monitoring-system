@@ -1,0 +1,15 @@
+version: "3.9"
+
+services:
+  weather-monitor-api:
+    build:
+      context: ./services/weather-monitor-api
+    ports:
+      - "8080:8080"
+    depends_on:
+      - redis
+
+  redis:
+    image: redis:7
+    ports:
+      - "6379:6379"

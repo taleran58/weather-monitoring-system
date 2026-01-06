@@ -6,6 +6,8 @@ import (
 	"os"
 	"time"
 
+	"github.com/taleran58/weather-monitoring-system/services/weather-monitor-api/internal/redis"
+	"github.com/taleran58/weather-monitoring-system/services/weather-monitor-api/internal/service"
 	apphttp "github.com/taleran58/weather-monitoring-system/services/weather-monitor-api/internal/http"
 )
 
@@ -15,9 +17,19 @@ func main() {
 		port = "8080"
 	}
 
+	// 1. Init Redis (fail fast if unavailable)
+	redisClient := redis.NewClient()
+
+	// 2. Init services
+	weatherService := service.NewWeatherMonitorService(redisClient)
+
+	// 3. Init router with dependencies
+	router := apphttp.NewRouter(weatherService)
+
+	// 4. HTTP server
 	server := &http.Server{
 		Addr:         ":" + port,
-		Handler:      apphttp.NewRouter(),
+		Handler:      router,
 		ReadTimeout:  5 * time.Second,
 		WriteTimeout: 10 * time.Second,
 	}

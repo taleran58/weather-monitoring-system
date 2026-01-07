@@ -12,11 +12,11 @@ import (
 func NewClient() *goredis.Client {
 	addr := os.Getenv("REDIS_ADDR")
 	if addr == "" {
-		addr = "localhost:6379"
+		addr = "redis:6379"
 	}
 
 	rdb := goredis.NewClient(&goredis.Options{
-		Addr:         addr,
+		Addr:        addr,
 		DialTimeout: 5 * time.Second,
 	})
 

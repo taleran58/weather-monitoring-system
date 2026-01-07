@@ -6,9 +6,10 @@ import (
 	"os"
 	"time"
 
+	apphttp "github.com/taleran58/weather-monitoring-system/services/weather-monitor-api/internal/http"
+	"github.com/taleran58/weather-monitoring-system/services/weather-monitor-api/internal/queue"
 	"github.com/taleran58/weather-monitoring-system/services/weather-monitor-api/internal/redis"
 	"github.com/taleran58/weather-monitoring-system/services/weather-monitor-api/internal/service"
-	apphttp "github.com/taleran58/weather-monitoring-system/services/weather-monitor-api/internal/http"
 )
 
 func main() {
@@ -19,9 +20,10 @@ func main() {
 
 	// 1. Init Redis (fail fast if unavailable)
 	redisClient := redis.NewClient()
+	metricsQueue := queue.NewMetricsQueue(redisClient)
 
 	// 2. Init services
-	weatherService := service.NewWeatherMonitorService(redisClient)
+	weatherService := service.NewWeatherMonitorService(redisClient, metricsQueue)
 
 	// 3. Init router with dependencies
 	router := apphttp.NewRouter(weatherService)

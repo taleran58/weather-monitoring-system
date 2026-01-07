@@ -12,7 +12,7 @@ import (
 func NewClient() *goredis.Client {
 	addr := os.Getenv("REDIS_ADDR")
 	if addr == "" {
-		addr = "redis:6379"
+		addr = "localhost:6379"
 	}
 
 	rdb := goredis.NewClient(&goredis.Options{
@@ -20,13 +20,21 @@ func NewClient() *goredis.Client {
 		DialTimeout: 5 * time.Second,
 	})
 
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
-	defer cancel()
+	// Retry loop
+	for i := 1; i <= 10; i++ {
+		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		err := rdb.Ping(ctx).Err()
+		cancel()
 
-	if err := rdb.Ping(ctx).Err(); err != nil {
-		log.Fatalf("❌ Redis not reachable: %v", err)
+		if err == nil {
+			log.Printf("✅ Connected to Redis at %s", addr)
+			return rdb
+		}
+
+		log.Printf("⏳ Waiting for Redis (%d/10): %v", i, err)
+		time.Sleep(2 * time.Second)
 	}
 
-	log.Println("✅ Connected to Redis")
-	return rdb
+	log.Fatal("❌ Redis not reachable after multiple attempts")
+	return nil
 }

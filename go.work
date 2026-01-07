@@ -4,4 +4,5 @@ use (
 	./libs/config
 	./libs/logging
 	./services/weather-monitor-api
+	./services/weather-metrics-ingestion
 )

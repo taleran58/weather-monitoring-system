@@ -4,33 +4,35 @@ import (
 	"encoding/json"
 	"net/http"
 
-	models "github.com/taleran58/weather-monitoring-system/services/weather-monitor-api/internal/models"
+	"github.com/go-chi/chi/v5"
+	"github.com/taleran58/weather-monitoring-system/services/weather-monitor-api/internal/models"
+	"github.com/taleran58/weather-monitoring-system/services/weather-monitor-api/internal/service"
 )
 
+// Handler depends on the service interface
 type WeatherMonitorHandler struct {
-	service WeatherMonitorService
+	service service.WeatherMonitorService
 }
 
-type WeatherMonitorService interface {
-	GetWeatherMonitor(id string) (any, error)
-}
-
-func NewWeatherMonitorHandler(s WeatherMonitorService) *WeatherMonitorHandler {
+// Constructor
+func NewWeatherMonitorHandler(s service.WeatherMonitorService) *WeatherMonitorHandler {
 	return &WeatherMonitorHandler{service: s}
 }
 
-func (h *WeatherMonitorHandler) GetWeatherMonitor(w http.ResponseWriter, r *http.Request) {
-	user, err := h.service.GetWeatherMonitor("123")
+// GET /metrics/{location}
+func (h *WeatherMonitorHandler) GetWeatherMetric(w http.ResponseWriter, r *http.Request) {
+	identifier := chi.URLParam(r, "id") // lowercase matches chi route
+	metric, err := h.service.GetWeatherMetric(r.Context(), identifier)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(user)
+	json.NewEncoder(w).Encode(metric)
 }
 
-// POST /metric
+// POST /metrics
 func (h *WeatherMonitorHandler) SetWeatherMetric(w http.ResponseWriter, r *http.Request) {
 	var metric models.WeatherMetric
 	if err := json.NewDecoder(r.Body).Decode(&metric); err != nil {
@@ -38,7 +40,10 @@ func (h *WeatherMonitorHandler) SetWeatherMetric(w http.ResponseWriter, r *http.
 		return
 	}
 
-	w.Header().Set("Content-Type", "application/json")
+	if err := h.service.SetWeatherMetric(r.Context(), metric); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
 	w.WriteHeader(http.StatusCreated)
-	json.NewEncoder(w).Encode(metric)
 }
